@@ -1,114 +1,137 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import FloatingIcons from "@/components/animations/FloatingIcons";
+import ChatMessage from "@/components/escalation/ChatMessage";
+import ChatInput from "@/components/escalation/ChatInput";
+import CropPriceChart from "@/components/escalation/CropPriceChart";
 import { 
-  AlertTriangle, 
-  ArrowUp, 
-  Clock, 
-  CheckCircle, 
-  Users,
-  Zap,
-  Shield,
+  MessageSquare, 
+  Users, 
+  TrendingUp, 
+  AlertTriangle,
+  Clock,
+  CheckCircle,
   Phone,
-  Mail
+  Mail,
+  Activity
 } from "lucide-react";
 import { toast } from "sonner";
 
+interface ChatMessageType {
+  id: string;
+  content: string;
+  sender: 'user' | 'admin';
+  timestamp: string;
+  status?: 'pending' | 'delivered' | 'read';
+  priority?: 'low' | 'medium' | 'high' | 'critical';
+  userInfo?: {
+    name: string;
+    location: string;
+    cropType: string;
+  };
+}
+
 const EscalationSystemPage = () => {
-  const [issueDescription, setIssueDescription] = useState("");
-  const [contactInfo, setContactInfo] = useState("");
-  const [selectedLevel, setSelectedLevel] = useState<number | null>(null);
+  const [messages, setMessages] = useState<ChatMessageType[]>([
+    {
+      id: '1',
+      content: 'My wheat crop is showing signs of yellow rust disease. The leaves are turning yellow with orange pustules. This is affecting about 30% of my 5-acre field in Punjab. I need immediate expert advice.',
+      sender: 'user',
+      timestamp: new Date(Date.now() - 3600000).toISOString(),
+      status: 'read',
+      priority: 'high',
+      userInfo: {
+        name: 'Rajesh Kumar',
+        location: 'Punjab, India',
+        cropType: 'Wheat'
+      }
+    },
+    {
+      id: '2',
+      content: 'Hello Rajesh, thank you for reaching out. Yellow rust in wheat is indeed serious. Based on your description, I recommend:\n\n1. Apply a fungicide spray with Propiconazole immediately\n2. Increase field ventilation by removing excess plant density\n3. Monitor weather conditions - high humidity worsens the spread\n4. Send us photos of affected plants for precise diagnosis\n\nPlease update us on the situation in 48 hours.',
+      sender: 'admin',
+      timestamp: new Date(Date.now() - 3000000).toISOString(),
+      status: 'read',
+      priority: 'high'
+    },
+    {
+      id: '3',
+      content: 'Thank you for the quick response! I have applied the fungicide as suggested. The spread seems to have slowed down. I will update you in 2 days with photos and progress report.',
+      sender: 'user',
+      timestamp: new Date(Date.now() - 1800000).toISOString(),
+      status: 'delivered',
+      priority: 'medium',
+      userInfo: {
+        name: 'Rajesh Kumar',
+        location: 'Punjab, India',
+        cropType: 'Wheat'
+      }
+    }
+  ]);
 
-  const escalationLevels = [
-    {
-      level: 1,
-      title: "Standard Support",
-      description: "General agricultural questions and guidance",
-      responseTime: "24-48 hours",
-      icon: Users,
-      color: "bg-green-500",
-      examples: ["Crop rotation advice", "Basic pest identification", "Fertilizer recommendations"]
-    },
-    {
-      level: 2,
-      title: "Priority Support", 
-      description: "Urgent agricultural issues affecting productivity",
-      responseTime: "4-8 hours",
-      icon: Zap,
-      color: "bg-yellow-500",
-      examples: ["Disease outbreak", "Equipment malfunction", "Weather damage assessment"]
-    },
-    {
-      level: 3,
-      title: "Critical Emergency",
-      description: "Immediate threats to crops, livestock, or safety",
-      responseTime: "< 2 hours",
-      icon: AlertTriangle,
-      color: "bg-red-500",
-      examples: ["Livestock emergency", "Chemical spill", "Severe weather warning"]
-    }
-  ];
+  const [activeChats, setActiveChats] = useState([
+    { id: '1', name: 'Rajesh Kumar', issue: 'Wheat rust disease', priority: 'high', unread: 0, lastMessage: '2 hours ago' },
+    { id: '2', name: 'Priya Sharma', issue: 'Rice pest control', priority: 'medium', unread: 2, lastMessage: '1 day ago' },
+    { id: '3', name: 'Amit Patel', issue: 'Soil pH problems', priority: 'low', unread: 0, lastMessage: '3 days ago' },
+    { id: '4', name: 'Sunita Devi', issue: 'Cotton bollworm', priority: 'critical', unread: 1, lastMessage: '30 minutes ago' }
+  ]);
 
-  const recentEscalations = [
-    {
-      id: "ESC-001",
-      title: "Pest infestation in wheat fields",
-      level: 2,
-      status: "In Progress",
-      timeAgo: "2 hours ago",
-      progress: 75
-    },
-    {
-      id: "ESC-002", 
-      title: "Irrigation system failure",
-      level: 3,
-      status: "Resolved",
-      timeAgo: "1 day ago",
-      progress: 100
-    },
-    {
-      id: "ESC-003",
-      title: "Soil pH concerns",
-      level: 1,
-      status: "Assigned",
-      timeAgo: "3 days ago", 
-      progress: 25
-    }
-  ];
+  const [selectedChat, setSelectedChat] = useState('1');
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const handleSubmitEscalation = () => {
-    if (!issueDescription.trim()) {
-      toast.error("Please describe the issue");
-      return;
-    }
-    if (!contactInfo.trim()) {
-      toast.error("Please provide contact information");
-      return;
-    }
-    if (selectedLevel === null) {
-      toast.error("Please select an escalation level");
-      return;
-    }
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
+
+  const handleSendMessage = (content: string, priority?: string) => {
+    const newMessage: ChatMessageType = {
+      id: Date.now().toString(),
+      content,
+      sender: 'admin',
+      timestamp: new Date().toISOString(),
+      status: 'pending',
+      priority: priority as any
+    };
+
+    setMessages(prev => [...prev, newMessage]);
     
-    toast.success("Escalation submitted successfully! You will be contacted soon.");
-    setIssueDescription("");
-    setContactInfo("");
-    setSelectedLevel(null);
+    // Simulate message delivery
+    setTimeout(() => {
+      setMessages(prev => 
+        prev.map(msg => 
+          msg.id === newMessage.id 
+            ? { ...msg, status: 'delivered' as const }
+            : msg
+        )
+      );
+    }, 1000);
+
+    toast.success("Response sent to Flutter app");
   };
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "Resolved": return "bg-green-500";
-      case "In Progress": return "bg-yellow-500";
-      case "Assigned": return "bg-blue-500";
-      default: return "bg-gray-500";
+  const getPriorityColor = (priority: string) => {
+    switch (priority) {
+      case 'low': return 'bg-green-500';
+      case 'medium': return 'bg-yellow-500';
+      case 'high': return 'bg-orange-500';
+      case 'critical': return 'bg-red-500 animate-pulse';
+      default: return 'bg-muted';
     }
   };
+
+  const stats = [
+    { label: 'Active Chats', value: '24', icon: MessageSquare, color: 'text-blue-600' },
+    { label: 'Resolved Today', value: '18', icon: CheckCircle, color: 'text-green-600' },
+    { label: 'Pending Issues', value: '6', icon: Clock, color: 'text-yellow-600' },
+    { label: 'Critical Alerts', value: '2', icon: AlertTriangle, color: 'text-red-600' }
+  ];
 
   return (
     <div className="min-h-screen bg-gradient-primary relative">
@@ -117,192 +140,191 @@ const EscalationSystemPage = () => {
       <div className="relative z-10 container mx-auto px-4 py-8">
         <div className="animate-slide-up">
           <h1 className="text-4xl font-bold text-center mb-8 text-white">
-            Agricultural Issue Escalation System
+            Agricultural Support Dashboard
           </h1>
 
-          {/* Escalation Levels */}
-          <Card className="mb-8 shadow-floating bg-white/90 backdrop-blur-sm">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <ArrowUp className="h-5 w-5 text-primary" />
-                Select Escalation Level
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {escalationLevels.map((level, index) => {
-                  const Icon = level.icon;
-                  const isSelected = selectedLevel === level.level;
-                  return (
-                    <div 
-                      key={level.level}
-                      onClick={() => setSelectedLevel(level.level)}
-                      className={`p-6 rounded-lg border-2 cursor-pointer transition-all animate-slide-up ${
-                        isSelected ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"
-                      }`}
-                      style={{ animationDelay: `${index * 0.1}s` }}
-                    >
-                      <div className="flex items-center gap-3 mb-4">
-                        <div className={`p-2 rounded-full ${level.color} text-white`}>
-                          <Icon className="h-5 w-5" />
-                        </div>
-                        <div>
-                          <h3 className="font-bold">Level {level.level}</h3>
-                          <p className="text-sm text-muted-foreground">{level.title}</p>
-                        </div>
+          {/* Statistics Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+            {stats.map((stat, index) => {
+              const Icon = stat.icon;
+              return (
+                <Card 
+                  key={stat.label}
+                  className="shadow-floating bg-white/90 backdrop-blur-sm animate-slide-up"
+                  style={{ animationDelay: `${index * 0.1}s` }}
+                >
+                  <CardContent className="p-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm text-muted-foreground">{stat.label}</p>
+                        <p className="text-2xl font-bold">{stat.value}</p>
                       </div>
-                      <p className="text-sm mb-3">{level.description}</p>
-                      <Badge variant="outline" className="mb-3">
-                        <Clock className="h-3 w-3 mr-1" />
-                        {level.responseTime}
-                      </Badge>
-                      <div className="text-xs text-muted-foreground">
-                        <p className="font-medium mb-1">Examples:</p>
-                        <ul className="list-disc list-inside space-y-1">
-                          {level.examples.map((example, i) => (
-                            <li key={i}>{example}</li>
-                          ))}
-                        </ul>
-                      </div>
+                      <Icon className={`h-8 w-8 ${stat.color}`} />
                     </div>
-                  );
-                })}
-              </div>
-            </CardContent>
-          </Card>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
 
-          {/* Issue Submission Form */}
-          <Card className="mb-8 shadow-floating bg-white/90 backdrop-blur-sm">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Shield className="h-5 w-5 text-primary" />
-                Submit Issue for Escalation
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium mb-2">Contact Information</label>
-                <Input
-                  placeholder="Phone number or email address..."
-                  value={contactInfo}
-                  onChange={(e) => setContactInfo(e.target.value)}
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-2">Issue Description</label>
-                <Textarea
-                  placeholder="Describe the agricultural issue in detail, including location, severity, and any immediate concerns..."
-                  value={issueDescription}
-                  onChange={(e) => setIssueDescription(e.target.value)}
-                  rows={4}
-                />
-              </div>
-              {selectedLevel && (
-                <div className="p-4 bg-muted/50 rounded-lg">
-                  <p className="text-sm">
-                    <strong>Selected Level:</strong> {escalationLevels[selectedLevel - 1].title}
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    Expected response time: {escalationLevels[selectedLevel - 1].responseTime}
-                  </p>
-                </div>
-              )}
-              <Button 
-                onClick={handleSubmitEscalation}
-                className="w-full bg-primary hover:bg-primary/90 transition-smooth"
-              >
-                <ArrowUp className="h-4 w-4 mr-2" />
-                Submit Escalation
-              </Button>
-            </CardContent>
-          </Card>
-
-          {/* Recent Escalations */}
-          <Card className="mb-8 shadow-floating bg-white/90 backdrop-blur-sm">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Clock className="h-5 w-5 text-primary" />
-                Recent Escalations
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {recentEscalations.map((escalation, index) => (
-                  <div 
-                    key={escalation.id}
-                    className="p-4 rounded-lg bg-muted/50 animate-slide-up"
-                    style={{ animationDelay: `${index * 0.1}s` }}
-                  >
-                    <div className="flex items-start justify-between mb-3">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-1">
-                          <h3 className="font-medium">{escalation.title}</h3>
-                          <Badge variant="outline">Level {escalation.level}</Badge>
-                        </div>
-                        <p className="text-sm text-muted-foreground">ID: {escalation.id}</p>
-                      </div>
-                      <div className="text-right">
-                        <Badge 
-                          variant="secondary" 
-                          className={`${getStatusColor(escalation.status)} text-white`}
-                        >
-                          {escalation.status}
-                        </Badge>
-                        <p className="text-xs text-muted-foreground mt-1">{escalation.timeAgo}</p>
-                      </div>
-                    </div>
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between text-sm">
-                        <span>Progress</span>
-                        <span>{escalation.progress}%</span>
-                      </div>
-                      <Progress value={escalation.progress} className="h-2" />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Emergency Contacts */}
-          <Card className="shadow-floating bg-white/90 backdrop-blur-sm">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Phone className="h-5 w-5 text-primary" />
+          <Tabs defaultValue="chat" className="space-y-6">
+            <TabsList className="grid w-full grid-cols-3 bg-white/90 backdrop-blur-sm">
+              <TabsTrigger value="chat" className="flex items-center gap-2">
+                <MessageSquare className="h-4 w-4" />
+                Chat Support
+              </TabsTrigger>
+              <TabsTrigger value="analytics" className="flex items-center gap-2">
+                <TrendingUp className="h-4 w-4" />
+                Price Analytics
+              </TabsTrigger>
+              <TabsTrigger value="contacts" className="flex items-center gap-2">
+                <Users className="h-4 w-4" />
                 Emergency Contacts
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="p-4 rounded-lg bg-red-50 border border-red-200">
-                  <h3 className="font-bold text-red-800 mb-2">Critical Emergency</h3>
-                  <div className="space-y-2 text-sm">
-                    <div className="flex items-center gap-2">
-                      <Phone className="h-4 w-4 text-red-600" />
-                      <span>Emergency Hotline: 1-800-AGRI-911</span>
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="chat">
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 h-[600px]">
+                {/* Chat List */}
+                <Card className="shadow-floating bg-white/90 backdrop-blur-sm">
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-lg">Active Conversations</CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-0">
+                    <div className="space-y-1 max-h-[500px] overflow-y-auto">
+                      {activeChats.map((chat) => (
+                        <div
+                          key={chat.id}
+                          onClick={() => setSelectedChat(chat.id)}
+                          className={`p-4 cursor-pointer border-b hover:bg-muted/50 transition-colors ${
+                            selectedChat === chat.id ? 'bg-primary/5 border-l-4 border-l-primary' : ''
+                          }`}
+                        >
+                          <div className="flex items-start justify-between mb-2">
+                            <h4 className="font-medium text-sm">{chat.name}</h4>
+                            {chat.unread > 0 && (
+                              <Badge variant="destructive" className="h-5 w-5 p-0 text-xs">
+                                {chat.unread}
+                              </Badge>
+                            )}
+                          </div>
+                          <p className="text-xs text-muted-foreground mb-2">{chat.issue}</p>
+                          <div className="flex items-center justify-between">
+                            <Badge 
+                              variant="outline" 
+                              className={`text-xs ${getPriorityColor(chat.priority)} text-white border-none`}
+                            >
+                              {chat.priority}
+                            </Badge>
+                            <span className="text-xs text-muted-foreground">{chat.lastMessage}</span>
+                          </div>
+                        </div>
+                      ))}
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Mail className="h-4 w-4 text-red-600" />
-                      <span>emergency@agritech.com</span>
+                  </CardContent>
+                </Card>
+
+                {/* Chat Messages */}
+                <Card className="lg:col-span-2 shadow-floating bg-white/90 backdrop-blur-sm flex flex-col">
+                  <CardHeader className="pb-3 border-b">
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-lg">
+                        {activeChats.find(chat => chat.id === selectedChat)?.name || 'Select a conversation'}
+                      </CardTitle>
+                      <div className="flex items-center gap-2">
+                        <Activity className="h-4 w-4 text-green-500" />
+                        <span className="text-xs text-muted-foreground">Online</span>
+                      </div>
                     </div>
-                  </div>
-                </div>
-                <div className="p-4 rounded-lg bg-blue-50 border border-blue-200">
-                  <h3 className="font-bold text-blue-800 mb-2">General Support</h3>
-                  <div className="space-y-2 text-sm">
-                    <div className="flex items-center gap-2">
-                      <Phone className="h-4 w-4 text-blue-600" />
-                      <span>Support Line: 1-800-AGRI-HELP</span>
+                  </CardHeader>
+                  
+                  <CardContent className="flex-1 p-0 flex flex-col">
+                    <div className="flex-1 overflow-y-auto max-h-[400px]">
+                      {messages.map((message) => (
+                        <ChatMessage key={message.id} message={message} />
+                      ))}
+                      <div ref={messagesEndRef} />
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Mail className="h-4 w-4 text-blue-600" />
-                      <span>support@agritech.com</span>
-                    </div>
-                  </div>
-                </div>
+                    
+                    <ChatInput onSendMessage={handleSendMessage} isAdmin={true} />
+                  </CardContent>
+                </Card>
               </div>
-            </CardContent>
-          </Card>
+            </TabsContent>
+
+            <TabsContent value="analytics">
+              <Card className="shadow-floating bg-white/90 backdrop-blur-sm">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <TrendingUp className="h-5 w-5 text-primary" />
+                    Real-time Crop Price Analytics
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <CropPriceChart />
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="contacts">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <Card className="shadow-floating bg-white/90 backdrop-blur-sm">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-red-700">
+                      <AlertTriangle className="h-5 w-5" />
+                      Emergency Escalation
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="p-4 rounded-lg bg-red-50 border border-red-200">
+                      <h3 className="font-bold text-red-800 mb-3">Critical Agricultural Emergency</h3>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex items-center gap-2">
+                          <Phone className="h-4 w-4 text-red-600" />
+                          <span className="font-medium">Emergency Hotline: 1-800-AGRI-911</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Mail className="h-4 w-4 text-red-600" />
+                          <span>emergency@agritech.com</span>
+                        </div>
+                        <Button className="w-full mt-3 bg-red-600 hover:bg-red-700">
+                          <Phone className="h-4 w-4 mr-2" />
+                          Call Emergency Line
+                        </Button>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="shadow-floating bg-white/90 backdrop-blur-sm">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-blue-700">
+                      <Users className="h-5 w-5" />
+                      Expert Support Team
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="p-4 rounded-lg bg-blue-50 border border-blue-200">
+                      <h3 className="font-bold text-blue-800 mb-3">Agricultural Specialists</h3>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex items-center gap-2">
+                          <Phone className="h-4 w-4 text-blue-600" />
+                          <span>Support Line: 1-800-AGRI-HELP</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Mail className="h-4 w-4 text-blue-600" />
+                          <span>support@agritech.com</span>
+                        </div>
+                        <div className="text-xs text-blue-600 mt-2">
+                          Available 24/7 for crop emergencies
+                        </div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            </TabsContent>
+          </Tabs>
         </div>
       </div>
     </div>

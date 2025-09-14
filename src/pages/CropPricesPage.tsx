@@ -1,59 +1,22 @@
-import { useEffect, useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  Tooltip,
-  CartesianGrid,
-  ResponsiveContainer,
-} from "recharts";
+import CropPriceChart from "@/components/escalation/CropPriceChart";
+import FloatingIcons from "@/components/animations/FloatingIcons";
 
 export default function CropPricesPage() {
-  const [data, setData] = useState<any[]>([]);
-  const [commodity, setCommodity] = useState("Wheat");
-
-  useEffect(() => {
-    fetch(`http://localhost:5000/api/crops/${commodity}?agg=monthly`)
-      .then((res) => res.json())
-      .then((json) => setData(json.timeseries || []))
-      .catch(console.error);
-  }, [commodity]);
-
   return (
-    <div className="p-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>{commodity} Prices (Avg Monthly)</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <select
-            value={commodity}
-            onChange={(e) => setCommodity(e.target.value)}
-            className="p-2 border rounded mb-4"
-          >
-            <option>Wheat</option>
-            <option>Rice</option>
-            <option>Maize</option>
-            <option>Soybean</option>
-          </select>
-
-          {data.length ? (
-            <ResponsiveContainer width="100%" height={400}>
-              <LineChart data={data}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="period" />
-                <YAxis />
-                <Tooltip formatter={(val: any) => `₹${val}`} />
-                <Line type="monotone" dataKey="avg" stroke="#82ca9d" strokeWidth={2} />
-              </LineChart>
-            </ResponsiveContainer>
-          ) : (
-            <p>No data available.</p>
-          )}
-        </CardContent>
-      </Card>
+    <div className="min-h-screen bg-gradient-primary relative">
+      <FloatingIcons />
+      
+      <div className="relative z-10 container mx-auto px-4 py-8">
+        <div className="animate-slide-up">
+          <h1 className="text-4xl font-bold text-center mb-8 text-white">
+            Real-time Crop Price Analytics
+          </h1>
+          
+          <div className="bg-white/90 backdrop-blur-sm rounded-lg shadow-floating p-6">
+            <CropPriceChart />
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
