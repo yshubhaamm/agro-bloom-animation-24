@@ -154,10 +154,18 @@ const WeatherPage = () => {
 
             {/* 📊 Weather Details */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-              <DataCard title="Humidity" value={weatherData.humidity} unit="%" icon={Droplets} variant="weather" description="Moisture in air" />
-              <DataCard title="Wind Speed" value={weatherData.windSpeed} unit="km/h" icon={Wind} variant="weather" description="Wind conditions" />
-              <DataCard title="Visibility" value={weatherData.visibility} unit="km" icon={Eye} variant="weather" description="Clarity of sky" />
-              <DataCard title="UV Index" value={weatherData.uvIndex} icon={Sun} variant="weather" description="Sun exposure" />
+              <div className="animate-fade-in hover-scale" style={{ animationDelay: "0.1s" }}>
+                <DataCard title="Humidity" value={weatherData.humidity} unit="%" icon={Droplets} variant="weather" description="Moisture in air" />
+              </div>
+              <div className="animate-fade-in hover-scale" style={{ animationDelay: "0.2s" }}>
+                <DataCard title="Wind Speed" value={weatherData.windSpeed} unit="km/h" icon={Wind} variant="weather" description="Wind conditions" />
+              </div>
+              <div className="animate-fade-in hover-scale" style={{ animationDelay: "0.3s" }}>
+                <DataCard title="Visibility" value={weatherData.visibility} unit="km" icon={Eye} variant="weather" description="Clarity of sky" />
+              </div>
+              <div className="animate-fade-in hover-scale" style={{ animationDelay: "0.4s" }}>
+                <DataCard title="UV Index" value={weatherData.uvIndex} icon={Sun} variant="weather" description="Sun exposure" />
+              </div>
             </div>
 
             {/* 📅 5-Day Forecast */}
